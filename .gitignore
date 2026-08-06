@@ -1,0 +1,26 @@
+# --- Copyrighted source & derived text: NEVER commit ---
+data/raw/
+data/interim/
+*.pdf
+
+# --- Secrets ---
+.env
+.env.*
+!.env.example
+
+# --- Not published ---
+docs/
+eval/
+
+# --- Python ---
+.venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.ipynb_checkpoints/
+
+# --- OS / editor ---
+.DS_Store
+.vscode/
+.idea/

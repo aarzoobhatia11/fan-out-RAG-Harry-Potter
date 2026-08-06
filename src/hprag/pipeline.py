@@ -1,0 +1,61 @@
+"""The Ask pipeline: guardrails → router → retrieve → rerank → generate.
+
+All generation (router, rerank, answer) runs on the user's key (BYOK). Query
+embedding runs on the owner's Gemini key server-side. Returns an Answer with the
+text, the passages used, and which books the evidence came from.
+"""
+from __future__ import annotations
+
+from dataclasses import dataclass, field
+
+from .generation import generate
+from .guardrails import validate_question
+from .prompts import ANSWER_SYSTEM, answer_user_prompt
+from .retrieval.rerank import rerank
+from .retrieval.retrieve import retrieve
+from .retrieval.router import route
+
+REFUSAL = "I can only answer questions about the Harry Potter series."
+NO_EVIDENCE = "I couldn't find anything about that in the parts of the books you've read."
+
+
+@dataclass
+class Answer:
+    text: str
+    books_covered: list[int] = field(default_factory=list)
+    passages: list[dict] = field(default_factory=list)
+    route: dict = field(default_factory=dict)
+    refused: bool = False
+
+
+def answer_question(
+    question: str, *, provider: str, api_key: str, model: str | None = None,
+    max_chapter: int = 999, spoiler_label: str = "the whole series",
+) -> Answer:
+    q = validate_question(question, has_key=bool(api_key))  # raises GuardrailError
+
+    r = route(q, provider=provider, api_key=api_key, model=model)
+    if not r["in_scope"]:
+        return Answer(text=REFUSAL, route=r, refused=True)
+
+    passages = retrieve(q, r, max_chapter=max_chapter)
+    if not passages:
+        return Answer(text=NO_EVIDENCE, route=r)
+
+    if r["strategy"] == "fanout" or r.get("position"):
+        # Fan-out already ensures per-book coverage, and positional fetch is
+        # already page-ordered — reranking either would collapse that. Keep as-is.
+        top = passages
+    else:
+        top = rerank(q, passages, provider=provider, api_key=api_key, model=model, keep=8)
+    text = generate(
+        answer_user_prompt(q, top, spoiler_label),
+        provider=provider, api_key=api_key, model=model,
+        system=ANSWER_SYSTEM, max_tokens=2500,
+    )
+    return Answer(
+        text=text.strip(),
+        books_covered=sorted({p["book"] for p in top}),
+        passages=top,
+        route=r,
+    )

@@ -1,0 +1,18 @@
+# Ingestion
+pymupdf==1.26.5
+
+# Embeddings (Gemini) + vector/graph store
+google-genai>=0.3.0
+supabase>=2.9.0
+
+# Generation — bring-your-own-key across providers
+anthropic>=0.40.0
+openai>=1.50.0
+
+# App
+streamlit>=1.40.0
+
+# Config / utils
+pydantic-settings>=2.5.0
+python-dotenv>=1.0.0
+pyyaml>=6.0

@@ -45,9 +45,24 @@ st.markdown("""
 <style>
   :root { --gold:#b0842f; }
   .stApp { background:#f4efe3; }
-  .block-container { max-width: 780px; padding-top: 2.2rem; }
+  /* Hide Streamlit's top chrome (Share / GitHub / menu bar) for a clean header */
+  header[data-testid="stHeader"] { display:none; }
+  [data-testid="stToolbar"] { display:none; }
+  [data-testid="stStatusWidget"] { display:none; }
+  #MainMenu, footer { visibility:hidden; }
+  .block-container { max-width: 760px; padding-top: 3.4rem; padding-bottom: 4rem; }
   h1, h2, h3 { font-family: 'Iowan Old Style', Palatino, Georgia, serif !important; }
-  h1 { font-size: 2rem !important; letter-spacing: -0.01em; margin-bottom: 0.15rem; }
+  h1 { font-size: 2rem !important; letter-spacing: -0.01em; margin-bottom: 0.2rem; }
+  /* Sidebar: warm parchment instead of the default grey */
+  section[data-testid="stSidebar"] { background:#ece2cc; }
+  section[data-testid="stSidebar"] > div { background:#ece2cc; border-right:1px solid #ddd0b2; }
+  section[data-testid="stSidebar"] .block-container { padding-top:2.2rem; }
+  section[data-testid="stSidebar"] h3 { color:#3d3a2f; margin-bottom:0.1rem; }
+  /* Sidebar nav: spaced, tappable menu items with a gold active state */
+  section[data-testid="stSidebar"] [role="radiogroup"] { gap:4px; margin-top:4px; }
+  section[data-testid="stSidebar"] [role="radiogroup"] label { padding:8px 12px; border-radius:9px;
+        font-size:0.98rem; color:#57544a; transition:background .12s; }
+  section[data-testid="stSidebar"] [role="radiogroup"] label:hover { background:#e2d7bd; }
   .cite { font-family: ui-monospace, monospace; font-size: 0.8em; color:#8a6620;
           background:#f0e6cd; padding:1px 5px; border-radius:4px; }
   .bchip { display:inline-block; font-size:0.85em; padding:4px 10px; border-radius:999px;

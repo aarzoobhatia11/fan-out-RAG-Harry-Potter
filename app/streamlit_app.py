@@ -1,4 +1,4 @@
-"""The Marauder's Index — Streamlit UI.
+"""The Marauder's Index - Streamlit UI.
 
 Two views: Ask (cited answers over the books) and How this works. Generation is
 bring-your-own-key; the key lives only in this session and is never stored.
@@ -39,14 +39,15 @@ BOOKS = [
 # Global chapter index at the end of each book (cumulative), for spoiler-safety.
 BOOK_END_IDX = [17, 35, 57, 94, 132, 162, 198]
 
-st.set_page_config(page_title="The Marauder's Index", page_icon="🪄", layout="wide")
+st.set_page_config(page_title="The Marauder's Index", page_icon="🪄", layout="centered")
 
 st.markdown("""
 <style>
   :root { --gold:#b0842f; }
   .stApp { background:#f4efe3; }
-  .block-container { max-width: 900px; padding-top: 2rem; }
+  .block-container { max-width: 780px; padding-top: 2.2rem; }
   h1, h2, h3 { font-family: 'Iowan Old Style', Palatino, Georgia, serif !important; }
+  h1 { font-size: 2rem !important; letter-spacing: -0.01em; margin-bottom: 0.15rem; }
   .cite { font-family: ui-monospace, monospace; font-size: 0.8em; color:#8a6620;
           background:#f0e6cd; padding:1px 5px; border-radius:4px; }
   .bchip { display:inline-block; font-size:0.85em; padding:4px 10px; border-radius:999px;
@@ -126,7 +127,7 @@ with st.sidebar:
 def render_ask():
     st.markdown("# Ask across all seven books")
     st.caption("One question at a time. You get a paraphrased answer with a citation on "
-               "every claim — spoiler-safe up to wherever you've read.")
+               "every claim, spoiler-safe up to wherever you've read.")
 
     question = st.text_input("Your question", value="How does Snape's portrayal change "
                              "from book 1 to book 7?", max_chars=300, label_visibility="collapsed")
@@ -144,7 +145,7 @@ def render_ask():
 
     if ask:
         if not ss.api_key:
-            st.error("Add your API key to ask — opening the key box.")
+            st.error("Add your API key to ask - opening the key box.")
             key_dialog()
             return
         try:

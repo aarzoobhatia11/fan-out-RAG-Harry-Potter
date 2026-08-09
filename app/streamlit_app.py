@@ -39,30 +39,61 @@ BOOKS = [
 # Global chapter index at the end of each book (cumulative), for spoiler-safety.
 BOOK_END_IDX = [17, 35, 57, 94, 132, 162, 198]
 
-st.set_page_config(page_title="The Marauder's Index", page_icon="🪄", layout="centered")
+st.set_page_config(page_title="The Marauder's Index", page_icon="🪄", layout="centered",
+                   initial_sidebar_state="expanded")
 
 st.markdown("""
 <style>
   :root { --gold:#b0842f; }
   .stApp { background:#f4efe3; }
-  /* Hide Streamlit's top chrome (Share / GitHub / menu bar) for a clean header */
+  /* Remove Streamlit's top chrome entirely (no white bar, no reserved top gap). */
   header[data-testid="stHeader"] { display:none; }
-  [data-testid="stToolbar"] { display:none; }
-  [data-testid="stStatusWidget"] { display:none; }
   #MainMenu, footer { visibility:hidden; }
-  .block-container { max-width: 760px; padding-top: 3.4rem; padding-bottom: 4rem; }
+  /* Left nav is a permanent, always-visible menu. Force it open so a stored
+     "collapsed" state from a previous session can never hide it. */
+  section[data-testid="stSidebar"] { transform:none !important; visibility:visible !important;
+        margin-left:0 !important; min-width:15.5rem !important; width:15.5rem !important; }
+  [data-testid="stSidebarCollapseButton"], [data-testid="stSidebarCollapsedControl"],
+  [data-testid="collapsedControl"] { display:none !important; }
+  .block-container { max-width: 760px; padding-top: 0.6rem; padding-bottom: 4rem; }
   h1, h2, h3 { font-family: 'Iowan Old Style', Palatino, Georgia, serif !important; }
   h1 { font-size: 2rem !important; letter-spacing: -0.01em; margin-bottom: 0.2rem; }
+  .g { color: var(--gold); }
+  /* Top brand bar (main area) */
+  .topbar { display:flex; justify-content:space-between; align-items:baseline; gap:16px;
+            padding-bottom:8px; margin-bottom:18px; border-bottom:1px solid #e2d8c0; }
+  .topbar .brand { font-family:'Iowan Old Style', Palatino, Georgia, serif; font-size:1.3rem;
+                   color:#3d3a2f; letter-spacing:.2px; }
+  .topbar .brand b { color:var(--gold); font-weight:600; }
+  .topbar .tag { font-size:0.68rem; letter-spacing:2.5px; text-transform:uppercase;
+                 color:#a58f60; white-space:nowrap; }
   /* Sidebar: warm parchment instead of the default grey */
   section[data-testid="stSidebar"] { background:#ece2cc; }
   section[data-testid="stSidebar"] > div { background:#ece2cc; border-right:1px solid #ddd0b2; }
-  section[data-testid="stSidebar"] .block-container { padding-top:2.2rem; }
-  section[data-testid="stSidebar"] h3 { color:#3d3a2f; margin-bottom:0.1rem; }
-  /* Sidebar nav: spaced, tappable menu items with a gold active state */
-  section[data-testid="stSidebar"] [role="radiogroup"] { gap:4px; margin-top:4px; }
-  section[data-testid="stSidebar"] [role="radiogroup"] label { padding:8px 12px; border-radius:9px;
-        font-size:0.98rem; color:#57544a; transition:background .12s; }
-  section[data-testid="stSidebar"] [role="radiogroup"] label:hover { background:#e2d7bd; }
+  section[data-testid="stSidebar"] .block-container { padding-top:2.6rem; }
+  .side-h { font-size:0.68rem; letter-spacing:2.5px; text-transform:uppercase;
+            color:#a58f60; margin:0 0 10px 4px; }
+  .side-foot { margin-top:10px; padding-top:12px; border-top:1px solid #ddd0b2;
+               font-family:'Iowan Old Style', Palatino, Georgia, serif; font-style:italic;
+               font-size:0.82rem; color:#9a8552; line-height:1.45; text-wrap:balance; }
+  /* Sidebar nav: full-width items so both shaded pills are the same length */
+  section[data-testid="stSidebar"] [role="radiogroup"] { gap:3px; }
+  section[data-testid="stSidebar"] [role="radiogroup"] > label { display:flex; align-items:center;
+        width:100%; padding:9px 13px; border-radius:9px;
+        font-size:1rem; color:#57544a; transition:background .12s; cursor:pointer; }
+  section[data-testid="stSidebar"] [role="radiogroup"] > label:hover { background:#e3d8be; }
+  section[data-testid="stSidebar"] [role="radiogroup"] > label:has(input:checked) {
+        background:#f3ead2; border:1px solid #dcc99a; color:#3d3a2f; font-weight:600; }
+  /* Themed key-status pill (replaces the jarring green/yellow default alerts) */
+  .key-pill { font-size:0.85rem; font-weight:600; padding:7px 12px; border-radius:9px; margin:2px 0 9px; }
+  .key-pill.on { background:#dce9e2; color:#2f6d5f; border:1px solid #c2d8cc; }
+  .key-pill.off { background:#f3e6cf; color:#9a7526; border:1px solid #e4d1a6; }
+  /* Themed callout (replaces the blue info box) */
+  .callout { background:#f6efdc; border:1px solid #e4d6b4; border-left:3px solid #b0842f;
+             border-radius:10px; padding:12px 15px; font-size:0.93rem; color:#5b563f;
+             line-height:1.55; margin:8px 0; }
+  .callout b { color:#8a6620; }
+  .callout a { color:#8a6620; }
   .cite { font-family: ui-monospace, monospace; font-size: 0.8em; color:#8a6620;
           background:#f0e6cd; padding:1px 5px; border-radius:4px; }
   .bchip { display:inline-block; font-size:0.85em; padding:4px 10px; border-radius:999px;
@@ -89,10 +120,7 @@ st.markdown("""
   .how-step .k { flex:none; width:27px; height:27px; border-radius:50%; background:#f0e6cd;
                  color:#8a6620; font-weight:700; font-size:0.85rem; display:flex;
                  align-items:center; justify-content:center; margin-top:1px; }
-  .how-step .hrow { display:flex; align-items:center; gap:10px; flex-wrap:wrap; margin-bottom:5px; }
-  .how-step .h { font-weight:700; color:#3d3a2f; font-size:1.02rem; }
-  .how-step .m { font-size:0.66rem; font-weight:700; letter-spacing:.5px; text-transform:uppercase;
-                 color:#8a6620; background:#f0e6cd; padding:3px 9px; border-radius:999px; white-space:nowrap; }
+  .how-step .h { font-weight:700; color:#3d3a2f; font-size:1.02rem; margin-bottom:5px; }
   .how-step .d { font-size:0.93rem; color:#615f52; line-height:1.6; }
   .how-step .d b { color:#8a6620; font-weight:600; }
 </style>
@@ -111,48 +139,49 @@ ss.setdefault("view", "Ask")
 
 @st.dialog("Add your API key")
 def key_dialog():
-    st.write("Answers run on your own LLM key — it stays in this session and is "
+    st.write("Answers run on your own LLM key. It stays in this session and is "
              "never stored or logged. Pick a provider and paste a key to start.")
     provider = st.selectbox("Provider", list(PROVIDERS), index=list(PROVIDERS).index(ss.provider))
     key = st.text_input("API key", type="password", value=ss.api_key)
     model = st.text_input("Model (optional)", value=ss.model,
                           placeholder="blank = provider default (e.g. gemini-2.5-pro, claude-opus-4-8, gpt-4o)")
-    st.caption("A stronger model gives noticeably better answers — the retrieval is the same.")
+    st.caption("A stronger model gives noticeably better answers; the retrieval is the same.")
     if st.button("Save key"):
         ss.provider, ss.api_key, ss.model = provider, key.strip(), model.strip()
         st.rerun()
 
 
-# ---- Sidebar: brand + nav + key ----
+# ---- Sidebar: nav + key + flourish ----
 with st.sidebar:
-    st.markdown("### 🪄 The Marauder's Index")
-    st.caption("RAG over the Harry Potter series")
-    st.write("")
+    st.markdown('<div class="side-h">Explore</div>', unsafe_allow_html=True)
     ss.view = st.radio("Menu", ["Ask", "How this works"], label_visibility="collapsed")
     st.write("")
     if ss.api_key:
-        st.success(f"🔑 Key set ({ss.provider})")
+        st.markdown(f'<div class="key-pill on">🔑 Key set · {ss.provider}</div>',
+                    unsafe_allow_html=True)
     else:
-        st.warning("🔑 No API key yet")
+        st.markdown('<div class="key-pill off">🔑 No key added yet</div>',
+                    unsafe_allow_html=True)
     if st.button("Add / change key"):
         key_dialog()
+    st.markdown('<div class="side-foot">"I solemnly swear that I am up to no good."</div>',
+                unsafe_allow_html=True)
 
 
 # ============ ASK ============
 def render_ask():
-    st.markdown("# Ask across all seven books")
-    st.caption("One question at a time. You get a paraphrased answer with a citation on "
-               "every claim, spoiler-safe up to wherever you've read.")
+    st.markdown('<h1>Ask across the <span class="g">Harry Potter</span> series</h1>',
+                unsafe_allow_html=True)
+    st.caption("Analytical, cross-book questions, answered only up to where you've read, "
+               "with the source passages viewable behind every answer.")
 
     question = st.text_input("Your question", value="How does Snape's portrayal change "
                              "from book 1 to book 7?", max_chars=300, label_visibility="collapsed")
-    c1, c2 = st.columns([3, 2])
+    c1, c2 = st.columns([3, 2], vertical_alignment="bottom")
     with c1:
         pos = st.selectbox("I've read up to", ["Finished all 7 books"] +
                            [f"End of {b}" for b in BOOKS[:-1]])
     with c2:
-        st.write("")
-        st.write("")
         ask = st.button("Ask", use_container_width=True)
 
     max_chapter = 999 if pos.startswith("Finished") else BOOK_END_IDX[BOOKS.index(pos[7:])]
@@ -214,7 +243,7 @@ def render_ask():
     sources = last.get("sources") or []
     if sources and not last["refused"]:
         with st.expander(f"📄 View sources ({len(sources)} passages)"):
-            st.caption("The exact passages this answer was grounded in — verify any claim against the text.")
+            st.caption("The exact passages this answer was grounded in. Verify any claim against the text.")
             cards = ""
             for s in sources:
                 head = (f"{BOOKS[s['book'] - 1]} · Ch {s['chapter_in_book']}: "
@@ -260,22 +289,21 @@ _INDEX_DOT = '''digraph { rankdir=LR; bgcolor="transparent";
   a -> b -> c -> d -> e; }'''
 
 _STEPS = [
-    ("Router", "latency · cost",
+    ("Router",
      "A single LLM call routes each query: it picks the <b>retrieval strategy</b> (naive vs fan-out) "
      "<b>and</b> the <b>search type</b> (keyword / semantic / hybrid), scopes it to the right books, "
      "and rejects anything off-topic. One call keeps routing cheap and fast."),
-    ("Naive vs fan-out", "accuracy · latency",
-     "<b>Naive</b> is a single top-k search when the answer lives in one place. <b>Fan-out</b> fires "
-     "one search per book in parallel, so an answer spread across the series isn't drowned out by the "
-     "loudest book."),
-    ("Hybrid search", "accuracy",
-     "A <b>keyword</b> pass (exact names and spells) and a <b>semantic</b> pass (themes and ideas) run "
-     "together, fused by rank. Hybrid is the default when the router is unsure and the <b>graceful "
-     "fallback</b> when a search returns empty, so recall never drops to zero."),
-    ("Rerank (LLM-based)", "accuracy · latency",
-     "An LLM re-scores the candidates and keeps the strongest few, trading a little latency for "
-     "precision. Naive-only; fan-out is left intact so per-book coverage survives."),
-    ("Generate", "accuracy",
+    ("Retrieval",
+     "Following the router's plan, the system searches Supabase and pulls the top candidate chunks. "
+     "<b>Naive</b> runs one search and keeps the top 10; <b>fan-out</b> runs one search per book and "
+     "keeps 3 from each, so an answer spread across the series isn't drowned out by the loudest book. "
+     "Each search is <b>keyword</b> (exact names and spells), <b>semantic</b> (themes and ideas), or "
+     "<b>hybrid</b> (both, fused by rank). Hybrid is the default when the router is unsure and the "
+     "<b>graceful fallback</b> when a search returns empty, so recall never drops to zero."),
+    ("Rerank (LLM-based)",
+     "An LLM re-scores the candidates and keeps the strongest 8. This runs for naive searches only; "
+     "fan-out is left intact so every book keeps its coverage."),
+    ("Generate",
      "The answer is grounded in those passages only, with a <b>[Book name]</b> citation per claim. "
      "Your reading position caps the context, so zero spoilers."),
 ]
@@ -292,8 +320,12 @@ def _sec(num, title, sub):
 def render_how():
     st.markdown("# How it works")
     st.caption("What happens once, offline, when the books are indexed, and what happens every time you ask.")
-    st.info("Every step below is a deliberate design call by the **site's owner**, weighed on "
-            "**latency, cost, and accuracy**. Each card is tagged with the metric that drove it.")
+    st.markdown(
+        '<div class="callout">Every step below is a deliberate design call by the '
+        "<b>site's owner</b>, weighed on the same three parameters throughout: "
+        "<b>latency, cost, and accuracy</b>.</div>",
+        unsafe_allow_html=True,
+    )
 
     _sec("1", "Indexing", "Offline, runs once")
     st.graphviz_chart(_INDEX_DOT, use_container_width=True)
@@ -309,21 +341,32 @@ def render_how():
 
     _sec("2", "Retrieval and generation", "Online, per question")
     st.markdown(
-        '<p class="how-lead">Every question runs through these five steps before you see an answer.</p>',
+        '<p class="how-lead">Every question runs through these four steps before you see an answer.</p>',
         unsafe_allow_html=True,
     )
-    for i, (head, metric, desc) in enumerate(_STEPS, 1):
+    for i, (head, desc) in enumerate(_STEPS, 1):
         st.markdown(
             f'<div class="how-step"><div class="k">{i}</div>'
-            f'<div style="flex:1"><div class="hrow"><span class="h">{head}</span>'
-            f'<span class="m">{metric}</span></div><div class="d">{desc}</div></div></div>',
+            f'<div style="flex:1"><div class="h">{head}</div><div class="d">{desc}</div></div></div>',
             unsafe_allow_html=True,
         )
 
-    st.info("👍 / 👎 on every answer: your feedback is stored, and it's exactly how the Q&A improves "
-            "over time. Please use it.")
-    st.caption("Refer to the project's **GitHub repo** for the exact prompts used.")
+    st.caption("Refer to the [project's GitHub repo](https://github.com/aarzoobhatia11/fan-out-RAG-Harry-Potter) "
+               "for the exact prompts used.")
+    st.markdown(
+        '<div class="callout">👍 / 👎 on every answer: your feedback is stored, and it\'s exactly '
+        "how the Q&A improves over time. Please use it.</div>",
+        unsafe_allow_html=True,
+    )
 
+
+st.markdown(
+    '<div class="topbar">'
+    '<span class="brand">🪄 The <b>Marauder\'s</b> Index</span>'
+    '<span class="tag">RAG over the Harry Potter series</span>'
+    '</div>',
+    unsafe_allow_html=True,
+)
 
 if ss.view == "Ask":
     render_ask()

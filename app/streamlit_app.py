@@ -237,7 +237,8 @@ def render_ask():
             f'{"✓ " if (i + 1) in last["books"] else ""}{b}</span>'
             for i, b in enumerate(BOOKS)
         )
-        st.markdown("**Books the evidence came from**", help="Which books the cited passages came from.")
+        st.markdown("**Books the evidence came from**",
+                    help="Which books the cited passages used to generate the answer came from.")
         st.markdown(chips, unsafe_allow_html=True)
 
     sources = last.get("sources") or []

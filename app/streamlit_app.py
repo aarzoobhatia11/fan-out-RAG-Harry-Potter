@@ -6,6 +6,7 @@ bring-your-own-key; the key lives only in this session and is never stored.
 from __future__ import annotations
 
 import sys
+from concurrent.futures import ThreadPoolExecutor, TimeoutError as _Timeout
 from pathlib import Path
 
 import streamlit as st
@@ -38,6 +39,8 @@ BOOKS = [
 ]
 # Global chapter index at the end of each book (cumulative), for spoiler-safety.
 BOOK_END_IDX = [17, 35, 57, 94, 132, 162, 198]
+# Wall-clock budget for a whole answer (router + retrieval + rerank + generation).
+ANSWER_TIMEOUT = 60
 
 st.set_page_config(page_title="The Marauder's Index", page_icon="🪄", layout="centered",
                    initial_sidebar_state="expanded")
@@ -200,11 +203,15 @@ def render_ask():
             return
         with st.spinner("Searching the books…"):
             try:
-                ans = answer_question(
-                    question, provider=PROVIDERS[ss.provider], api_key=ss.api_key,
-                    model=ss.model or None, max_chapter=max_chapter,
-                    spoiler_label=spoiler_label,
-                )
+                with ThreadPoolExecutor(max_workers=1) as _ex:
+                    ans = _ex.submit(
+                        answer_question, question, provider=PROVIDERS[ss.provider],
+                        api_key=ss.api_key, model=ss.model or None,
+                        max_chapter=max_chapter, spoiler_label=spoiler_label,
+                    ).result(timeout=ANSWER_TIMEOUT)
+            except _Timeout:
+                st.error("This is taking longer than usual. Please try again, or pick a faster model.")
+                return
             except Exception as e:
                 msg = str(e)
                 if "API key" in msg or "authentication" in msg.lower() or "401" in msg:

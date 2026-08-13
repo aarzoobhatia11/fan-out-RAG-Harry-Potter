@@ -15,7 +15,8 @@ from .retrieval.rerank import rerank
 from .retrieval.retrieve import retrieve
 from .retrieval.router import route
 
-REFUSAL = "I can only answer questions about the Harry Potter series."
+REFUSAL = ("I can only answer questions about the Harry Potter books. Ask me about a "
+           "character, event, spell, or theme from the series.")
 NO_EVIDENCE = "I couldn't find anything about that in the parts of the books you've read."
 
 

@@ -33,13 +33,13 @@ def validate_question(question: str, *, has_key: bool) -> str:
         raise GuardrailError("Type a question first.")
     if len(q) > MAX_QUESTION_CHARS:
         raise GuardrailError(
-            f"Question is too long — keep it under {MAX_QUESTION_CHARS} characters."
+            f"That question is a bit long. Please keep it under {MAX_QUESTION_CHARS} characters."
         )
     if q.count("?") > 1 or "\n" in q.strip():
         raise GuardrailError("Please ask one question at a time.")
     if _EXTRACTION.search(q):
         raise GuardrailError(
-            "I can't reproduce the book's text. Ask what happens or what it means instead."
+            "I can't reproduce the book's text. Try asking what happens or what it means instead."
         )
     return q
 
@@ -50,7 +50,7 @@ def check_rate_limit(timestamps: list[float]) -> None:
     timestamps[:] = [t for t in timestamps if now - t < RATE_LIMIT_WINDOW]
     if len(timestamps) >= RATE_LIMIT_N:
         raise GuardrailError(
-            f"That's a lot of questions at once — please wait a moment "
-            f"(max {RATE_LIMIT_N} per minute)."
+            f"That's a lot of questions in a row. Please wait a moment "
+            f"(up to {RATE_LIMIT_N} per minute)."
         )
     timestamps.append(now)

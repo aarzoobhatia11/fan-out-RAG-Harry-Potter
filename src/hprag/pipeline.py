@@ -39,6 +39,15 @@ def answer_question(
     if not r["in_scope"]:
         return Answer(text=REFUSAL, route=r, refused=True)
 
+    # Ambiguous / incomplete question: ask the user to clarify BEFORE spending a
+    # search or a generation call on it.
+    if r.get("ambiguous"):
+        clarify = r.get("clarify") or (
+            "Your question is a little unclear. Could you name the character, spell, "
+            "place, or event you mean?"
+        )
+        return Answer(text=clarify, route=r, refused=True)
+
     passages = retrieve(q, r, max_chapter=max_chapter)
     if not passages:
         return Answer(text=NO_EVIDENCE, route=r)

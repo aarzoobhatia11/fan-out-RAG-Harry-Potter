@@ -40,7 +40,8 @@ BOOKS = [
 # Global chapter index at the end of each book (cumulative), for spoiler-safety.
 BOOK_END_IDX = [17, 35, 57, 94, 132, 162, 198]
 # Wall-clock budget for a whole answer (router + retrieval + rerank + generation).
-ANSWER_TIMEOUT = 60
+# Generous enough for a slow fan-out answer during API congestion; still catches hangs.
+ANSWER_TIMEOUT = 90
 
 st.set_page_config(page_title="The Marauder's Index", page_icon="🪄", layout="centered",
                    initial_sidebar_state="expanded")

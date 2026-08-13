@@ -12,8 +12,8 @@ from ..prompts import router_prompt
 VALID_STRATEGIES = {"naive", "fanout"}
 VALID_MODES = {"dense", "keyword", "hybrid"}
 
-_FALLBACK = {"in_scope": True, "strategy": "naive", "search_mode": "hybrid",
-             "books": [], "position": None}
+_FALLBACK = {"in_scope": True, "ambiguous": False, "clarify": "", "strategy": "naive",
+             "search_mode": "hybrid", "books": [], "position": None}
 
 
 def route(question: str, *, provider: str, api_key: str, model: str | None = None) -> dict:
@@ -27,8 +27,11 @@ def route(question: str, *, provider: str, api_key: str, model: str | None = Non
 
     books = [b for b in (raw.get("books") or []) if isinstance(b, int) and 1 <= b <= 7]
     pos = raw.get("position")
+    ambiguous = bool(raw.get("ambiguous", False))
     return {
         "in_scope": bool(raw.get("in_scope", True)),
+        "ambiguous": ambiguous,
+        "clarify": (raw.get("clarify") or "").strip() if ambiguous else "",
         "strategy": raw.get("strategy") if raw.get("strategy") in VALID_STRATEGIES else "naive",
         "search_mode": raw.get("search_mode") if raw.get("search_mode") in VALID_MODES else "hybrid",
         "books": books,

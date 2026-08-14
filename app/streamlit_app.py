@@ -310,8 +310,9 @@ _STEPS = [
      "<b>hybrid</b> (both, fused by rank). Hybrid is the default when the router is unsure and the "
      "<b>graceful fallback</b> when a search returns empty, so recall never drops to zero."),
     ("Rerank (LLM-based)",
-     "An LLM re-scores the candidates and keeps the strongest 5. This runs for naive searches only; "
-     "fan-out is left intact at 3 passages per book so every book keeps its coverage."),
+     "An LLM re-scores the candidates and keeps the best few: about <b>5</b> for a naive search, and "
+     "about <b>10</b> for fan-out, keeping at least one passage per book so coverage survives. "
+     "Positional fetches stay in page order."),
     ("Generate",
      "The answer is grounded in those passages only, with a <b>[Book name]</b> citation per claim. "
      "Your reading position caps the context, so zero spoilers."),

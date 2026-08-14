@@ -52,11 +52,14 @@ def answer_question(
     if not passages:
         return Answer(text=NO_EVIDENCE, route=r)
 
-    if r["strategy"] == "fanout" or r.get("position"):
-        # Fan-out keeps 3 passages per book (that IS the per-source coverage), and
-        # positional fetch is already page-ordered; reranking either would collapse
-        # that, so keep those passages as-is.
+    if r.get("position"):
+        # Positional fetch is already page-ordered; reranking would collapse that.
         top = passages
+    elif r["strategy"] == "fanout":
+        # Fan-out retrieves 3/book (wide). Rerank the merged pool down to ~10, but
+        # keep at least one passage per book so per-book coverage survives.
+        top = rerank(q, passages, provider=provider, api_key=api_key, model=model,
+                     keep=10, floor_per_book=1)
     else:
         # Naive is a single-source search: rerank the top 10 down to the best 5.
         top = rerank(q, passages, provider=provider, api_key=api_key, model=model, keep=5)

@@ -6,14 +6,18 @@ text, the passages used, and which books the evidence came from.
 """
 from __future__ import annotations
 
+from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, field
 
 from .generation import generate
 from .guardrails import validate_question
+from .llm import embed_query
 from .prompts import ANSWER_SYSTEM, answer_user_prompt
 from .retrieval.rerank import rerank
 from .retrieval.retrieve import retrieve
 from .retrieval.router import route
+
+_EMBED_POOL = ThreadPoolExecutor(max_workers=2)
 
 REFUSAL = ("I can only answer questions about the Harry Potter books. Ask me about a "
            "character, event, spell, or theme from the series.")
@@ -35,31 +39,36 @@ def answer_question(
 ) -> Answer:
     q = validate_question(question, has_key=bool(api_key))  # raises GuardrailError
 
+    # Embed the query in parallel with the router call (they're independent), so
+    # retrieval doesn't pay for the embedding round-trip on its own.
+    vec_future = _EMBED_POOL.submit(embed_query, q)
     r = route(q, provider=provider, api_key=api_key, model=model)
-    if not r["in_scope"]:
-        return Answer(text=REFUSAL, route=r, refused=True)
 
-    # Ambiguous / incomplete question: ask the user to clarify BEFORE spending a
-    # search or a generation call on it.
-    if r.get("ambiguous"):
+    if not r["in_scope"] or r.get("ambiguous"):
+        vec_future.cancel()
+        if not r["in_scope"]:
+            return Answer(text=REFUSAL, route=r, refused=True)
+        # Ambiguous / incomplete question: ask the user to clarify BEFORE spending
+        # a search or a generation call on it.
         clarify = r.get("clarify") or (
             "Your question is a little unclear. Could you name the character, spell, "
             "place, or event you mean?"
         )
         return Answer(text=clarify, route=r, refused=True)
 
-    passages = retrieve(q, r, max_chapter=max_chapter)
+    try:
+        query_vec = vec_future.result()
+    except Exception:
+        query_vec = None
+    passages = retrieve(q, r, max_chapter=max_chapter, query_vec=query_vec)
     if not passages:
         return Answer(text=NO_EVIDENCE, route=r)
 
-    if r.get("position"):
-        # Positional fetch is already page-ordered; reranking would collapse that.
+    if r["strategy"] == "fanout" or r.get("position"):
+        # Fan-out is already capped to ~10 (round-robin by book, no extra model
+        # call), and positional fetch is page-ordered; reranking either would add a
+        # hop and blow the latency budget, so keep those passages as-is.
         top = passages
-    elif r["strategy"] == "fanout":
-        # Fan-out retrieves 3/book (wide). Rerank the merged pool down to ~10, but
-        # keep at least one passage per book so per-book coverage survives.
-        top = rerank(q, passages, provider=provider, api_key=api_key, model=model,
-                     keep=10, floor_per_book=1)
     else:
         # Naive is a single-source search: rerank the top 10 down to the best 5.
         top = rerank(q, passages, provider=provider, api_key=api_key, model=model, keep=5)

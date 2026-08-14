@@ -75,12 +75,14 @@ def _attach_parents(results: list[dict]) -> list[dict]:
 def search(
     query: str, max_chapter: int = 999, book_filter: int | None = None,
     k: int = 8, candidates: int = 30, query_vec: list[float] | None = None,
-    mode: str = "hybrid",
+    mode: str = "hybrid", attach_parents: bool = True,
 ) -> list[dict]:
     """Search with the spoiler ceiling `max_chapter`.
 
     mode: "dense" (vectors only), "keyword" (keywords only), or "hybrid" (both,
     fused with RRF). Pass `query_vec` to reuse one embedding across a fan-out.
+    attach_parents=False skips the parent-text fetch so a fan-out can do it once
+    after merging instead of once per book.
     """
     rankings = []
     if mode in ("dense", "hybrid"):
@@ -95,7 +97,7 @@ def search(
             "max_chapter": max_chapter, "book_filter": book_filter,
         }).execute().data)
     fused = _rrf(rankings)[:k]
-    return _attach_parents(fused)
+    return _attach_parents(fused) if attach_parents else fused
 
 
 def chapter_ceiling(book: int, chapter_in_book: int) -> int:
